@@ -1,0 +1,1396 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kolesarska dirka - izberi etapo</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: Arial, Helvetica, sans-serif;
+    background: linear-gradient(#8fd3f4, #d6f0ff);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    padding: 20px;
+  }
+  h1 { color: #1b3b5f; margin-bottom: 4px; }
+  #subtitle { color: #2c5580; margin-top: 0; font-size: 14px; text-align:center; max-width:640px;}
+
+  #menu {
+    background: #ffffffee;
+    border-radius: 12px;
+    padding: 20px;
+    max-width: 700px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  }
+  #menu h2 { margin-top: 0; color: #1b3b5f; }
+  #menu h3 { color: #1b3b5f; font-size: 14px; margin: 14px 0 4px; }
+
+  .modeRow { display:flex; justify-content:center; gap:10px; margin-bottom:6px; flex-wrap:wrap; }
+  .modeBtn {
+    border: 2px solid #cfe3f2;
+    background: #f7fbff;
+    border-radius: 10px;
+    padding: 8px 14px;
+    cursor: pointer;
+    font-size: 12.5px;
+    color: #1b3b5f;
+    line-height:1.3;
+  }
+  .modeBtn b { display:block; font-size:13px; }
+  .modeBtn.active { border-color: #1b6fbf; background: #e2f0ff; font-weight:bold; }
+  .modeRow.disabledRow { opacity:0.4; pointer-events:none; }
+
+  .riders {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    margin: 10px 0;
+  }
+  .rider-card {
+    border: 2px solid #cfe3f2;
+    border-radius: 10px;
+    padding: 6px 4px;
+    cursor: pointer;
+    background: #f7fbff;
+    transition: 0.15s;
+    position: relative;
+  }
+  .rider-card:hover { border-color: #4a90d9; }
+  .rider-card.selected { border-color: #1b6fbf; background: #e2f0ff; }
+  .rider-card.p1 { border-color: #a3272c; background: #fdeceb; }
+  .rider-card.p2 { border-color: #185fa5; background: #e6f1fb; }
+  .pTag {
+    position: absolute; top: 3px; right: 4px;
+    font-size: 8px; font-weight: bold; color: white;
+    padding: 1px 3px; border-radius: 4px;
+  }
+  .pTag.p1 { background:#a3272c; }
+  .pTag.p2 { background:#185fa5; }
+
+  .jersey-preview {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    margin: 0 auto 5px;
+    overflow: hidden;
+    border: 1px solid #0002;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+  .jersey-preview span { display: block; width: 100%; }
+  .jersey-preview .crest {
+    position:absolute; top:50%; left:50%;
+    transform: translate(-50%,-50%);
+    width: 13px; height:13px; border-radius:50%;
+    background:#fff; display:flex; align-items:center; justify-content:center;
+    font-size:5px; font-weight:bold; border:1px solid #0003;
+  }
+  .rider-name { font-weight: bold; color: #1b3b5f; font-size: 10.5px; }
+  .rider-desc { font-size: 9.5px; color: #4b6a86; }
+
+  button.start {
+    background: #1b6fbf;
+    color: white;
+    border: none;
+    padding: 12px 28px;
+    font-size: 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    margin-top: 10px;
+  }
+  button.start:hover { background: #14528f; }
+  button.start:disabled { background: #a9c2d9; cursor: not-allowed; }
+  button.secondary { background:#6b8caa; }
+  button.secondary:hover { background:#557496; }
+
+  #gameWrap { display: none; flex-direction: column; align-items: center; }
+  #hud {
+    display: flex;
+    justify-content: space-between;
+    width: 800px;
+    max-width: 95vw;
+    color: #1b3b5f;
+    font-weight: bold;
+    margin-bottom: 4px;
+    font-size: 12px;
+    flex-wrap: wrap;
+    gap: 3px 14px;
+  }
+  #hud .p1stat { color:#a3272c; }
+  #hud .p2stat { color:#185fa5; }
+  .draftTag {
+    display:inline-block; background:#2f7d8c; color:#fff; font-size:10.5px;
+    font-weight:bold; padding:1px 6px; border-radius:10px; margin-left:5px;
+  }
+  #toast {
+    width:800px; max-width:95vw; min-height:18px;
+    text-align:center; font-size:12.5px; font-weight:bold;
+    color:#7a5c00; margin-bottom:4px; opacity:0; transition:opacity 0.3s;
+  }
+  canvas {
+    background: #cfe9ff;
+    border-radius: 10px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.2);
+    max-width: 95vw;
+  }
+  #elevWrap { width: 800px; max-width: 95vw; margin-top: 8px; }
+  #elevLabel { font-size: 12px; color: #2c5580; margin-bottom: 3px; }
+  #instructions { color: #2c5580; font-size: 13px; margin-top: 8px; text-align: center; }
+  #gameOver {
+    display: none;
+    background: #ffffffee;
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+    margin-top: 16px;
+    max-width: 560px;
+    width:100%;
+  }
+  #gameOver h2 { color: #a3272c; margin-top: 0; }
+  #resultsLists { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; margin-top:10px; text-align:left; }
+  .resCol { background:#f7fbff; border:1px solid #cfe3f2; border-radius:8px; padding:8px 10px; min-width:150px; font-size:12px; }
+  .resCol h4 { margin:0 0 6px; color:#1b3b5f; font-size:12.5px; }
+  .resCol ol { margin:0; padding-left:18px; }
+  .podium { display:flex; justify-content:center; align-items:flex-end; gap:8px; margin:14px 0 6px; }
+  .podiumStep {
+    width:86px; border-radius:6px 6px 0 0; text-align:center;
+    padding-top:6px; font-size:11px; color:#1b3b5f; border:1px solid #0002;
+  }
+  .podiumStep.gold   { height:92px; background:#ffe9a8; border-color:#e0b84a; order:2; }
+  .podiumStep.silver { height:68px; background:#e7edf2; border-color:#b9c4cc; order:1; }
+  .podiumStep.bronze { height:52px; background:#f0dcc6; border-color:#cba579; order:3; }
+  .podiumStep .rank { font-size:22px; }
+  .podiumStep .pname { font-weight:bold; margin-top:2px; font-size:10.5px; line-height:1.2; }
+  .podiumStep .psub { font-size:9.5px; color:#4b6a86; margin-top:1px; }
+  .kbd {
+    display: inline-block;
+    background: #eef3f8;
+    border: 1px solid #bcd2e4;
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-family: monospace;
+  }
+</style>
+</head>
+<body>
+
+<h1>🚴⛰️ Kolesarska dirka</h1>
+<p id="subtitle">Izberi etapo, kolesarja/-e in odpelji! Vozi v zavetrju drugih za hitrostni bonus, lovi točke na gorskih ciljih in šprintih.</p>
+
+<div id="menu">
+  <h2>Nastavitve dirke</h2>
+
+  <h3>Način dirke</h3>
+  <div class="modeRow" id="seriesRow">
+    <button class="modeBtn active" id="seriesSingle" data-tour=""><b>Posamezna etapa</b>izberi eno etapo spodaj</button>
+    <button class="modeBtn" data-tour="slovenia"><b>Tour po Sloveniji</b>5 etap skupaj</button>
+    <button class="modeBtn" data-tour="giro"><b>Giro d'Italia</b>7 etap skupaj</button>
+    <button class="modeBtn" data-tour="tdf"><b>Tour de France</b>7 etap skupaj</button>
+    <button class="modeBtn" data-tour="vuelta"><b>Vuelta a España</b>7 etap skupaj</button>
+  </div>
+
+  <h3 id="stageTypeLabel">Tip etape</h3>
+  <div class="modeRow" id="stageRow"></div>
+
+  <h3>Število igralcev</h3>
+  <div class="modeRow">
+    <button class="modeBtn active" id="mode1">1 igralec</button>
+    <button class="modeBtn" id="mode2">2 igralca (isti računalnik)</button>
+  </div>
+
+  <h3>Izberi kolesarja/-e</h3>
+  <p style="font-size:10.5px;color:#5f7c94;margin:0 0 6px;">Kolesarji so trenutno vidni v vrhu svetovnega kolesarstva (sezona 2026). Dresi so poenostavljeni po barvah državnih zastav z okrasnim grbom. Igralne statistike so poenostavljene samo za igro.</p>
+  <div class="riders" id="riderList"></div>
+  <button class="start" id="startBtn">Začni dirko</button>
+</div>
+
+<div id="gameWrap">
+  <div id="hud">
+    <span id="hudStage"></span>
+    <span id="hudP1" class="p1stat"></span>
+    <span id="hudP2" class="p2stat"></span>
+  </div>
+  <div id="toast"></div>
+  <canvas id="game" width="800" height="300"></canvas>
+  <div id="elevWrap">
+    <div id="elevLabel">Profil proge <span style="color:#a3272c">● Igralec 1</span> <span id="elevP2Label" style="color:#185fa5">● Igralec 2</span> <span style="color:#f0b400">● tekmeci</span></div>
+    <canvas id="elev" width="800" height="70"></canvas>
+  </div>
+  <div id="instructions">
+    Igralec 1: <span class="kbd">SPACE</span> / <span class="kbd">↑</span> &nbsp;&nbsp;
+    <span id="p2Instr">Igralec 2: <span class="kbd">L</span></span>
+    &nbsp;|&nbsp; hitro in izmenično pritiskaj za pospeševanje! V zavetrju drugega kolesarja (tik za njim) si hitrejši.
+  </div>
+</div>
+
+<div id="gameOver">
+  <h2 id="goTitle">Konec!</h2>
+  <p id="goText"></p>
+  <div id="resultsLists"></div>
+  <button class="start" id="continueBtn" style="display:none;">Naprej</button>
+  <div id="postRaceBtns" style="display:none;">
+    <button class="start" id="retryBtn">Ponovi to etapo</button>
+    <button class="start secondary" id="backBtn">Nova izbira etape</button>
+  </div>
+</div>
+
+<script>
+/* ---------- Podatki o kolesarjih ----------
+   Imena, narodnost in trenutni vrhunski status teh poklicnih kolesarjev
+   (sezona Tour de France 2026) so resnični, javno znani podatki. Barve
+   dresov so poenostavljene po barvah državnih zastav, grb na prsih je
+   okrasna oznaka z okrajšavo države (ni uradni grb) in NI uradni videz
+   kolesarskih ekip. Igralne statistike (flat/climb) so poenostavljene
+   številke samo za potrebe igre in ne predstavljajo uradnih ali
+   izmerjenih podatkov o njihovi dejanski zmogljivosti. */
+const RIDERS = [
+  { id:'roglic', name:'Primož Roglič', desc:'Slovenija', code:'SLO', bands:['#ffffff','#0046ad','#ed1c24'], weights:[1,1,1], trim:'#1d9e75', flat:0.95, climb:1.16 },
+  { id:'pogacar', name:'Tadej Pogačar', desc:'Slovenija', code:'SLO', bands:['#ffffff','#0046ad','#ed1c24'], weights:[1,1,1], trim:'#e24b4a', flat:1.05, climb:1.22 },
+  { id:'evenepoel', name:'Remco Evenepoel', desc:'Belgija', code:'BEL', bands:['#000000','#fdda24','#ef3340'], weights:[1,1,1], trim:'#ba7517', flat:1.1, climb:1.15 },
+  { id:'deltoro', name:'Isaac del Toro', desc:'Mehika', code:'MEX', bands:['#006341','#ffffff','#ce1126'], weights:[1,1,1], trim:'#378add', flat:0.95, climb:1.18, young:true },
+  { id:'seixas', name:'Paul Seixas', desc:'Francija', code:'FRA', bands:['#0055a4','#ffffff','#ef4135'], weights:[1,1,1], trim:'#7f77dd', flat:0.9, climb:1.14, young:true },
+  { id:'lipowitz', name:'Florian Lipowitz', desc:'Nemčija', code:'GER', bands:['#000000','#dd0000','#ffce00'], weights:[1,1,1], trim:'#d85a30', flat:0.93, climb:1.17, young:true },
+  { id:'skjelmose', name:'Mattias Skjelmose', desc:'Danska', code:'DEN', bands:['#c8102e','#ffffff','#c8102e'], weights:[2,1,2], trim:'#d4537e', flat:0.97, climb:1.15, young:true },
+  { id:'pedersen', name:'Mads Pedersen', desc:'Danska', code:'DEN', bands:['#c8102e','#ffffff','#c8102e'], weights:[2,1,2], trim:'#639922', flat:1.2, climb:0.95 },
+  { id:'philipsen', name:'Jasper Philipsen', desc:'Belgija', code:'BEL', bands:['#000000','#fdda24','#ef3340'], weights:[1,1,1], trim:'#2f7d8c', flat:1.25, climb:0.85 },
+  { id:'girmay', name:'Biniam Girmay', desc:'Eritreja', code:'ERI', bands:['#009543','#ce1126','#1f3d8c'], weights:[1,1,1], trim:'#c77d1e', flat:1.18, climb:0.9 },
+  { id:'vingegaard', name:'Jonas Vingegaard', desc:'Danska', code:'DEN', bands:['#c8102e','#ffffff','#c8102e'], weights:[2,1,2], trim:'#2e8b57', flat:0.95, climb:1.2 },
+  { id:'vanaert', name:'Wout van Aert', desc:'Belgija', code:'BEL', bands:['#000000','#fdda24','#ef3340'], weights:[1,1,1], trim:'#b3541e', flat:1.15, climb:1.0 },
+  { id:'vanderpoel', name:'Mathieu van der Poel', desc:'Nizozemska', code:'NED', bands:['#ae1c28','#ffffff','#21468b'], weights:[1,1,1], trim:'#f4a300', flat:1.2, climb:0.95 },
+  { id:'milan', name:'Jonathan Milan', desc:'Italija', code:'ITA', bands:['#008c45','#f4f5f0','#cd212a'], weights:[1,1,1], trim:'#6a4c93', flat:1.32, climb:0.78 },
+  { id:'ayuso', name:'Juan Ayuso', desc:'Španija', code:'ESP', bands:['#aa151b','#ffc400','#aa151b'], weights:[1,2,1], trim:'#1b998b', flat:0.95, climb:1.17, young:true },
+  { id:'mas', name:'Enric Mas', desc:'Španija', code:'ESP', bands:['#aa151b','#ffc400','#aa151b'], weights:[1,2,1], trim:'#c1121f', flat:0.92, climb:1.17 },
+  { id:'kuss', name:'Sepp Kuss', desc:'ZDA', code:'USA', bands:['#b22234','#ffffff','#3c3b6e'], weights:[1,1,1], trim:'#588157', flat:0.88, climb:1.19 },
+  { id:'oconnor', name:"Ben O'Connor", desc:'Avstralija', code:'AUS', bands:['#00008b','#ffffff','#ff0000'], weights:[3,1,1], trim:'#f2542d', flat:0.93, climb:1.15 },
+  { id:'simmons', name:'Quinn Simmons', desc:'ZDA', code:'USA', bands:['#b22234','#ffffff','#3c3b6e'], weights:[1,1,1], trim:'#3a86ff', flat:1.06, climb:0.97, volatility:3.2 },
+  { id:'merlier', name:'Tim Merlier', desc:'Belgija', code:'BEL', bands:['#000000','#fdda24','#ef3340'], weights:[1,1,1], trim:'#ffb703', flat:1.28, climb:0.82 },
+];
+
+/* ---------- Etape ---------- */
+const STAGES = {
+  mountain: { key:'mountain', name:'Gorska', sub:'3000 m · zahtevni klanci + GPM', length:3000 },
+  hilly:    { key:'hilly',    name:'Hribovita', sub:'2000 m · valovito', length:2000 },
+  flat:     { key:'flat',     name:'Ravninska', sub:'2500 m · šprinterski finiš', length:2500 },
+  itt:      { key:'itt',      name:'Kronometer', sub:'400 m · vsak posebej, šteje čas', length:400, timeTrial:true },
+};
+let currentStageKey = 'mountain';
+let raceSeriesMode = 'single'; // 'single' ali 'tour'
+const TOURS = {
+  slovenia: { name:'Tour po Sloveniji', stages:['mountain','hilly','hilly','flat','itt'] },
+  giro:     { name:"Giro d'Italia",     stages:['mountain','hilly','flat','mountain','hilly','flat','itt'] },
+  tdf:      { name:'Tour de France',    stages:['hilly','mountain','flat','mountain','hilly','flat','itt'] },
+  vuelta:   { name:'Vuelta a España',   stages:['mountain','flat','hilly','mountain','flat','hilly','itt'] },
+};
+/* barve klasifikacijskih majic po vzoru pravih velikih dirk (GPM = pikčasta majica) */
+const TOUR_JERSEYS = {
+  slovenia: { gc:'#3aa655', points:'#2f6fd6', kom:'#f4d23a', young:'#ffffff' },
+  giro:     { gc:'#e75fa6', points:'#7d3c98', kom:'#2f6fd6', young:'#ffffff' },
+  tdf:      { gc:'#f7d117', points:'#3aa655', kom:'#ffffff', komDot:'#d6282c', young:'#ffffff' },
+  vuelta:   { gc:'#d32f2f', points:'#3aa655', kom:'#ffffff', komDot:'#2f6fd6', young:'#ffffff' },
+};
+let selectedTourKey = 'slovenia';
+let TOUR_STAGE_SEQUENCE = TOURS.slovenia.stages;
+let tourState = { active:false, idx:0, gc:{}, tourName:'', total:0, leaders:null };
+
+const seriesRow = document.getElementById('seriesRow');
+const stageTypeRowWrap2 = document.getElementById('stageRow');
+seriesRow.querySelectorAll('.modeBtn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    seriesRow.querySelectorAll('.modeBtn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const tourKey = btn.dataset.tour;
+    if (!tourKey) {
+      raceSeriesMode = 'single';
+      stageTypeRowWrap2.classList.remove('disabledRow');
+    } else {
+      raceSeriesMode = 'tour';
+      selectedTourKey = tourKey;
+      stageTypeRowWrap2.classList.add('disabledRow');
+    }
+  });
+});
+
+let numPlayers = 1;
+let selectedRider = RIDERS[0];
+let p1Rider = RIDERS[0];
+let p2Rider = null;
+
+const riderList = document.getElementById('riderList');
+const startBtn = document.getElementById('startBtn');
+const mode1Btn = document.getElementById('mode1');
+const mode2Btn = document.getElementById('mode2');
+const stageRow = document.getElementById('stageRow');
+
+Object.values(STAGES).forEach(s => {
+  const btn = document.createElement('button');
+  btn.className = 'modeBtn' + (s.key === currentStageKey ? ' active' : '');
+  btn.innerHTML = `<b>${s.name}</b>${s.sub}`;
+  btn.addEventListener('click', () => {
+    currentStageKey = s.key;
+    document.querySelectorAll('#stageRow .modeBtn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  });
+  stageRow.appendChild(btn);
+});
+
+function crestHTML(r) {
+  return `<div class="crest" style="color:${r.trim}">${r.code}</div>`;
+}
+
+function renderRiderList() {
+  riderList.innerHTML = '';
+  RIDERS.forEach(r => {
+    const card = document.createElement('div');
+    let cls = 'rider-card';
+    let tag = '';
+    if (numPlayers === 1) {
+      if (r === selectedRider) cls += ' selected';
+    } else {
+      if (r === p1Rider) { cls += ' p1'; tag = '<div class="pTag p1">P1</div>'; }
+      if (r === p2Rider) { cls += ' p2'; tag = '<div class="pTag p2">P2</div>'; }
+    }
+    card.className = cls;
+    card.innerHTML = `
+      ${tag}
+      <div class="jersey-preview">
+        <span style="background:${r.bands[0]};flex:${r.weights[0]}"></span>
+        <span style="background:${r.bands[1]};flex:${r.weights[1]}"></span>
+        <span style="background:${r.bands[2]};flex:${r.weights[2]}"></span>
+        ${crestHTML(r)}
+      </div>
+      <div class="rider-name">${r.name}</div>
+      <div class="rider-desc">${r.desc}</div>
+    `;
+    card.addEventListener('click', () => {
+      if (numPlayers === 1) {
+        selectedRider = r;
+      } else {
+        if (r === p1Rider) { p1Rider = null; }
+        else if (r === p2Rider) { p2Rider = null; }
+        else if (p1Rider === null) { p1Rider = r; }
+        else if (p2Rider === null) { p2Rider = r; }
+        else { p2Rider = r; }
+      }
+      renderRiderList();
+      updateStartBtn();
+    });
+    riderList.appendChild(card);
+  });
+}
+
+function updateStartBtn() {
+  if (numPlayers === 1) startBtn.disabled = !selectedRider;
+  else startBtn.disabled = !(p1Rider && p2Rider && p1Rider !== p2Rider);
+}
+
+mode1Btn.addEventListener('click', () => {
+  numPlayers = 1;
+  mode1Btn.classList.add('active'); mode2Btn.classList.remove('active');
+  renderRiderList(); updateStartBtn();
+});
+mode2Btn.addEventListener('click', () => {
+  numPlayers = 2;
+  mode2Btn.classList.add('active'); mode1Btn.classList.remove('active');
+  if (!p1Rider) p1Rider = RIDERS[0];
+  if (!p2Rider || p2Rider === p1Rider) p2Rider = RIDERS.find(r => r !== p1Rider);
+  renderRiderList(); updateStartBtn();
+});
+
+renderRiderList();
+updateStartBtn();
+
+/* ---------- Igra ---------- */
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const elevCanvas = document.getElementById('elev');
+const ectx = elevCanvas.getContext('2d');
+const toastEl = document.getElementById('toast');
+let toastTimer = null;
+function showToast(text) {
+  toastEl.textContent = text;
+  toastEl.style.opacity = 1;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toastEl.style.opacity = 0; }, 2500);
+}
+
+let TRACK_LENGTH = 3000;
+let stage = STAGES.mountain;
+let stageStartTimeMs = 0;
+
+let riders = [];
+let humans = [];
+let raceRunning = false;
+let raceFinished = false;
+let animFrame = null;
+let lastTime = 0;
+let currentMarkers = { kom: [], sprint: [] };
+let currentLiveLeaders = null;
+
+/* ---- kronometer (ITT) stanje ---- */
+let ittQueue = [];
+let ittResults = {}; // key: rider.id ali playerIndex -> {name, time, isAi}
+let ittRunnerInfo = null;
+let ittTerrain = null;
+let ittElevation = null;
+
+function generateTerrain(type, length) {
+  const segs = [];
+  let pos = 0;
+  let patterns;
+  if (type === 'mountain') patterns = ['climb','climb','descent','climb','flat','climb','descent','climb','climb'];
+  else if (type === 'hilly') patterns = ['flat','climb','descent','flat','climb','flat','descent'];
+  else if (type === 'flat') patterns = ['flat','flat','climb','flat','flat','descent','flat'];
+  else patterns = ['flat','climb','flat'];
+  let i = 0;
+  while (pos < length) {
+    const t = patterns[i % patterns.length];
+    const len = t==='climb' ? (140+Math.random()*160) : t==='descent' ? (90+Math.random()*110) : (110+Math.random()*160);
+    segs.push({ start: pos, end: Math.min(pos+len, length), type: t });
+    pos += len; i++;
+  }
+  return segs;
+}
+
+function buildMarkers(stageKey, length) {
+  const kom = [], sprint = [];
+  if (stageKey === 'mountain') {
+    kom.push({ d: length*0.32, label:'GPM 2. kat.', pts:[5,3,1], crossed:[] });
+    kom.push({ d: length*0.78, label:'GPM 1. kat.', pts:[8,5,2], crossed:[] });
+    sprint.push({ d: length*0.55, label:'Vmesni šprint', pts:[4,2,1], crossed:[] });
+  } else if (stageKey === 'hilly') {
+    kom.push({ d: length*0.45, label:'GPM 3. kat.', pts:[3,2,1], crossed:[] });
+    sprint.push({ d: length*0.75, label:'Vmesni šprint', pts:[4,2,1], crossed:[] });
+  } else if (stageKey === 'flat') {
+    sprint.push({ d: length*0.5, label:'Vmesni šprint', pts:[4,2,1], crossed:[] });
+    sprint.push({ d: length*0.85, label:'Vmesni šprint', pts:[4,2,1], crossed:[] });
+  }
+  return { kom, sprint };
+}
+
+let terrain = [];
+let elevationProfile = [];
+function buildElevationProfile(len) {
+  elevationProfile = [];
+  let elev = 0;
+  const step = Math.max(4, Math.round(len/150));
+  for (let d = 0; d <= len; d += step) {
+    const type = terrainAt(d);
+    const rate = type === 'climb' ? 0.09 : type === 'descent' ? -0.07 : 0;
+    elev += rate * step;
+    elev = Math.max(0, elev);
+    elevationProfile.push({ d, elev });
+  }
+}
+function elevationAt(distance) {
+  if (!elevationProfile.length) return 0;
+  const step = elevationProfile[1] ? elevationProfile[1].d - elevationProfile[0].d : 10;
+  const idx = Math.min(elevationProfile.length-1, Math.max(0, Math.round(distance/step)));
+  return elevationProfile[idx] ? elevationProfile[idx].elev : 0;
+}
+function terrainAt(distance) {
+  for (const seg of terrain) if (distance >= seg.start && distance < seg.end) return seg.type;
+  return 'flat';
+}
+
+function makeRider(riderData, playerIndex, name) {
+  const volatility = riderData.volatility || 1;
+  const dayForm = 1 + (Math.random()-0.5) * 0.12 * volatility; // nekateri kolesarji imajo bolj nihajočo formo iz dirke v dirko
+  return {
+    data: riderData, isPlayer: playerIndex !== null, playerIndex, name,
+    distance: 0, prevDistance: 0, speed: 0, stamina: 100,
+    finished: false, finishTime: null, place: null,
+    sprintPoints: 0, komPoints: 0, drafting: false,
+    packOffset: 0, dayForm,
+  };
+}
+
+let pressBufferP1 = [];
+let pressBufferP2 = [];
+let keyDownP1 = false;
+let keyDownP2 = false;
+
+function draftInfo(r) {
+  if (stage.timeTrial || riders.length < 2) { r.drafting = false; r.draftLevel = 'none'; return { bonus:1, aheadSpeed:null, gap:null, level:'none' }; }
+  let minGap = Infinity, aheadSpeed = null;
+  for (const other of riders) {
+    if (other === r) continue;
+    const gap = other.distance - r.distance;
+    if (gap > 0.3 && gap < minGap) { minGap = gap; aheadSpeed = other.speed; }
+  }
+  let level = 'none', bonus = 1;
+  if (minGap < 9) { level='close'; bonus=1.2; }
+  else if (minGap < 22) { level='medium'; bonus=1.1; }
+  else if (minGap < 35) { level='light'; bonus=1.03; }
+  r.drafting = level !== 'none';
+  r.draftLevel = level;
+  return { bonus, aheadSpeed, gap: r.drafting ? minGap : null, level };
+}
+
+function processMarkers(list, kind) {
+  list.forEach(m => {
+    riders.forEach(r => {
+      if (m.crossed.includes(r)) return;
+      if (r.prevDistance < m.d && r.distance >= m.d) {
+        m.crossed.push(r);
+        const idx = m.crossed.length - 1;
+        const pts = m.pts[idx] || 0;
+        if (pts > 0) {
+          if (kind === 'kom') r.komPoints += pts; else r.sprintPoints += pts;
+          if (r.isPlayer) showToast(`${m.label} — ${idx+1}. mesto (+${pts} t.)`);
+        }
+      }
+    });
+  });
+}
+
+/* ==================== MNOŽIČNI START (gorska/hribovita/ravninska) ==================== */
+
+function resetMassStart() {
+  riders = []; humans = [];
+  const usedIds = [];
+  if (numPlayers === 1) {
+    const p1 = makeRider(selectedRider, 0, selectedRider.name + ' (Ti)');
+    riders.push(p1); humans.push(p1); usedIds.push(selectedRider.id);
+  } else {
+    const p1 = makeRider(p1Rider, 0, 'P1: ' + p1Rider.name);
+    const p2 = makeRider(p2Rider, 1, 'P2: ' + p2Rider.name);
+    riders.push(p1, p2); humans.push(p1, p2); usedIds.push(p1Rider.id, p2Rider.id);
+  }
+  RIDERS.filter(r => !usedIds.includes(r.id)).forEach(rd => riders.push(makeRider(rd, null, rd.name)));
+  const packSpacing = Math.min(14, 200 / Math.max(1, riders.length-1));
+  riders.forEach((r,i) => { r.packOffset = (i - (riders.length-1)/2) * packSpacing; });
+
+  TRACK_LENGTH = stage.length;
+  terrain = generateTerrain(stage.key, TRACK_LENGTH);
+  currentMarkers = buildMarkers(stage.key, TRACK_LENGTH);
+  buildElevationProfile(TRACK_LENGTH);
+
+  raceRunning = true; raceFinished = false;
+  pressBufferP1 = []; pressBufferP2 = [];
+  lastTime = performance.now();
+  stageStartTimeMs = lastTime;
+
+  // majice se določijo na štartu etape (glede na seštevek pred njo) in ostanejo nespremenjene celo etapo
+  currentLiveLeaders = tourState.active ? computeTourLeaders() : null;
+}
+
+function checkRaceEndMass() {
+  const allHumansDone = humans.every(h => h.finished);
+  const allDone = riders.every(r => r.finished);
+  if (allHumansDone || allDone) endRaceMass();
+}
+
+function initTourGC() {
+  tourState.gc = {};
+  RIDERS.forEach(rd => {
+    let isHuman=false, label=rd.name, playerIndex=null;
+    if (numPlayers===1 && rd.id===selectedRider.id) { isHuman=true; label='Ti: '+rd.name; playerIndex=0; }
+    if (numPlayers===2 && rd.id===p1Rider.id) { isHuman=true; label='P1: '+rd.name; playerIndex=0; }
+    if (numPlayers===2 && rd.id===p2Rider.id) { isHuman=true; label='P2: '+rd.name; playerIndex=1; }
+    tourState.gc[rd.id] = { id:rd.id, name:label, isHuman, playerIndex, totalTime:0, sprintPts:0, komPts:0 };
+  });
+}
+
+function estimateElapsed(r) {
+  if (r.finished) return (r.finishTime - stageStartTimeMs)/1000;
+  const elapsedSoFar = (performance.now() - stageStartTimeMs)/1000;
+  const remaining = TRACK_LENGTH - r.distance;
+  const spd = Math.max(r.speed, 3);
+  return elapsedSoFar + remaining/spd;
+}
+
+function addMassStageToGC() {
+  riders.forEach(r => {
+    const g = tourState.gc[r.data.id];
+    if (!g) return;
+    g.totalTime += estimateElapsed(r);
+    g.sprintPts += r.sprintPoints;
+    g.komPts += r.komPoints;
+  });
+}
+
+function addIttToGC() {
+  Object.entries(ittResults).forEach(([id, res]) => {
+    const g = tourState.gc[id];
+    if (g) g.totalTime += res.time;
+  });
+}
+
+function tourGcArray() { return Object.values(tourState.gc); }
+
+function pickLeaderId(sortedArr, excludeIds) {
+  for (const g of sortedArr) if (!excludeIds.includes(g.id)) return g.id;
+  return sortedArr.length ? sortedArr[0].id : null;
+}
+
+function computeTourLeaders() {
+  const arr = tourGcArray();
+  if (!arr.length) return null;
+  const byTime = [...arr].sort((a,b)=>a.totalTime-b.totalTime);
+  const byPts = [...arr].sort((a,b)=>b.sprintPts-a.sprintPts);
+  const byKom = [...arr].sort((a,b)=>b.komPts-a.komPts);
+  const youngArr = arr.filter(g => { const rd = RIDERS.find(x=>x.id===g.id); return rd && rd.young; });
+  const byYoung = [...youngArr].sort((a,b)=>a.totalTime-b.totalTime);
+
+  const gc = byTime[0] ? byTime[0].id : null;
+  const points = pickLeaderId(byPts, [gc]);
+  const kom = pickLeaderId(byKom, [gc, points]);
+  const young = byYoung.length ? pickLeaderId(byYoung, [gc, points, kom]) : null;
+  return { gc, points, kom, young };
+}
+
+function jerseySwatchHTML(color, dotColor) {
+  const dotCss = dotColor ? `background-image:radial-gradient(${dotColor} 32%, transparent 33%);background-size:6px 6px;` : '';
+  return `<span style="display:inline-block;width:13px;height:13px;border-radius:50%;background:${color};${dotCss}border:1px solid #0004;vertical-align:middle;"></span>`;
+}
+
+function buildTourStandingsHTML() {
+  const byTime = [...tourGcArray()].sort((a,b)=>a.totalTime-b.totalTime);
+  const byPts = [...tourGcArray()].sort((a,b)=>b.sprintPts-a.sprintPts);
+  const byKom = [...tourGcArray()].sort((a,b)=>b.komPts-a.komPts);
+  const youngArr = tourGcArray().filter(g => { const rd = RIDERS.find(x=>x.id===g.id); return rd && rd.young; });
+  const byYoung = [...youngArr].sort((a,b)=>a.totalTime-b.totalTime);
+
+  const jerseys = TOUR_JERSEYS[selectedTourKey] || TOUR_JERSEYS.slovenia;
+  const leaders = computeTourLeaders();
+  const nameOf = id => { const g = id ? tourState.gc[id] : null; return g ? g.name : '—'; };
+
+  let html = '';
+  if (leaders) {
+    html += `<div class="resCol"><h4>👕 Trenutne majice</h4><ol style="list-style:none;padding-left:0;">
+      <li>${jerseySwatchHTML(jerseys.gc)} Skupno: ${nameOf(leaders.gc)}</li>
+      <li>${jerseySwatchHTML(jerseys.points)} Šprint: ${nameOf(leaders.points)}</li>
+      <li>${jerseySwatchHTML(jerseys.kom, jerseys.komDot)} Gorska: ${nameOf(leaders.kom)}</li>
+      ${leaders.young ? `<li>${jerseySwatchHTML(jerseys.young)} Mladi: ${nameOf(leaders.young)}</li>` : ''}
+    </ol></div>`;
+  }
+  html += `<div class="resCol"><h4>${jerseySwatchHTML(jerseys.gc)} Skupni seštevek (čas)</h4><ol>${byTime.map(g=>`<li>${g.name} — ${fmtTime(g.totalTime)}</li>`).join('')}</ol></div>`;
+  html += `<div class="resCol"><h4>${jerseySwatchHTML(jerseys.points)} Šprinterska lestvica</h4><ol>${byPts.map(g=>`<li>${g.name} — ${g.sprintPts} t.</li>`).join('')}</ol></div>`;
+  html += `<div class="resCol"><h4>${jerseySwatchHTML(jerseys.kom, jerseys.komDot)} Gorska lestvica</h4><ol>${byKom.map(g=>`<li>${g.name} — ${g.komPts} t.</li>`).join('')}</ol></div>`;
+  if (byYoung.length) {
+    html += `<div class="resCol"><h4>${jerseySwatchHTML(jerseys.young)} Lestvica mladih (do 25 let)</h4><ol>${byYoung.map(g=>`<li>${g.name} — ${fmtTime(g.totalTime)}</li>`).join('')}</ol></div>`;
+  }
+  return html;
+}
+
+function buildPodiumHTML(top3) {
+  if (!top3 || !top3.length) return '';
+  const medal = ['🥇','🥈','🥉'];
+  const cls = ['gold','silver','bronze'];
+  let html = '<div class="podium">';
+  top3.slice(0,3).forEach((item, i) => {
+    html += `<div class="podiumStep ${cls[i]}"><div class="rank">${medal[i]}</div><div class="pname">${item.name}</div>${item.sub ? `<div class="psub">${item.sub}</div>` : ''}</div>`;
+  });
+  html += '</div>';
+  return html;
+}
+
+function getJerseyOverride(r) {
+  if (!currentLiveLeaders) return null;
+  const j = TOUR_JERSEYS[selectedTourKey] || TOUR_JERSEYS.slovenia;
+  const id = r.data.id;
+  if (id === currentLiveLeaders.gc) return { color:j.gc, dot:null };
+  if (id === currentLiveLeaders.points) return { color:j.points, dot:null };
+  if (id === currentLiveLeaders.kom) return { color:j.kom, dot:j.komDot||null };
+  if (id === currentLiveLeaders.young) return { color:j.young, dot:null };
+  return null;
+}
+
+function buildResultsHTML() {
+  const finishOrder = [...riders].sort((a,b)=>b.distance-a.distance);
+  const bySprint = [...riders].sort((a,b)=>b.sprintPoints-a.sprintPoints);
+  const byKom = [...riders].sort((a,b)=>b.komPoints-a.komPoints);
+  const rowName = r => (r.isPlayer ? (r.playerIndex===0?'P1 ':'P2 ') : '') + r.data.name;
+  let html = '';
+  html += `<div class="resCol"><h4>🏁 Vrstni red prihoda</h4><ol>${finishOrder.map(r=>`<li>${rowName(r)}</li>`).join('')}</ol></div>`;
+  if (currentMarkers.sprint.length) {
+    html += `<div class="resCol"><h4>🟢 Šprinterska lestvica</h4><ol>${bySprint.map(r=>`<li>${rowName(r)} — ${r.sprintPoints} t.</li>`).join('')}</ol></div>`;
+  }
+  if (currentMarkers.kom.length) {
+    html += `<div class="resCol"><h4>🔴 Gorska (GPM) lestvica</h4><ol>${byKom.map(r=>`<li>${rowName(r)} — ${r.komPoints} t.</li>`).join('')}</ol></div>`;
+  }
+  return html;
+}
+
+function endRaceMass() {
+  raceRunning = false; raceFinished = true;
+  if (animFrame) cancelAnimationFrame(animFrame);
+  const sorted = [...riders].sort((a,b)=>b.distance-a.distance);
+  sorted.forEach((r,i)=> r.place = i+1);
+
+  document.getElementById('gameOver').style.display = 'block';
+  const title = document.getElementById('goTitle');
+  const text = document.getElementById('goText');
+
+  if (tourState.active) {
+    addMassStageToGC();
+    title.textContent = `${tourState.tourName} — konec etape ${tourState.idx+1}/${tourState.total}: ${stage.name}`;
+    text.textContent = numPlayers === 1
+      ? `${selectedRider.name}: ${humans[0].place}. mesto na etapi.`
+      : `Igralec 1: ${humans[0].place}. mesto · Igralec 2: ${humans[1].place}. mesto na etapi.`;
+    document.getElementById('resultsLists').innerHTML = buildResultsHTML() + buildTourStandingsHTML();
+    document.getElementById('postRaceBtns').style.display = 'none';
+    tourState.idx++;
+    const contBtn = document.getElementById('continueBtn');
+    contBtn.style.display = 'inline-block';
+    const nextKey = TOUR_STAGE_SEQUENCE[tourState.idx];
+    contBtn.textContent = `Naslednja etapa (${STAGES[nextKey].name})`;
+    contBtn.onclick = () => {
+      document.getElementById('gameOver').style.display = 'none';
+      currentStageKey = nextKey;
+      stage = STAGES[currentStageKey];
+      beginStage();
+    };
+  } else {
+    document.getElementById('postRaceBtns').style.display = 'block';
+    document.getElementById('continueBtn').style.display = 'none';
+    if (numPlayers === 1) {
+      const place = humans[0].place;
+      title.textContent = place === 1 ? '🏆 Zmaga!' : 'Cilj dosežen';
+      text.textContent = `${selectedRider.name}: ${place}. mesto od ${riders.length}.`;
+    } else {
+      const p1 = humans[0], p2 = humans[1];
+      title.textContent = (p1.place===1||p2.place===1) ? '🏆 Zmaga za enega od vaju!' : 'Cilj dosežen';
+      text.textContent = `Igralec 1: ${p1.place}. mesto · Igralec 2: ${p2.place}. mesto (od ${riders.length})`;
+    }
+    const rowName = r => (r.isPlayer ? (r.playerIndex===0?'P1 ':'P2 ') : '') + r.data.name;
+    const podium = sorted.slice(0,3).map(r => ({ name: rowName(r) }));
+    document.getElementById('resultsLists').innerHTML = buildPodiumHTML(podium) + buildResultsHTML();
+  }
+}
+
+/* ==================== KRONOMETER (ITT) ==================== */
+
+function simulateIttAiTime(riderData, length) {
+  const volatility = riderData.volatility || 1;
+  const dayForm = 1 + (Math.random()-0.5) * 0.12 * volatility;
+  const avgSpeed = 6 * REFERENCE_FACTOR * dayForm * (0.95 + Math.random()*0.1) * riderData.flat;
+  return length / avgSpeed;
+}
+
+function fmtTime(sec) {
+  const m = Math.floor(sec/60);
+  const s = (sec - m*60).toFixed(2);
+  return m>0 ? `${m}:${s.padStart(5,'0')}` : `${s}s`;
+}
+
+function startItt() {
+  TRACK_LENGTH = stage.length;
+  ittTerrain = generateTerrain(stage.key, TRACK_LENGTH);
+  terrain = ittTerrain;
+  buildElevationProfile(TRACK_LENGTH);
+  currentMarkers = { kom: [], sprint: [] };
+
+  ittResults = {};
+  const humanIds = numPlayers===1 ? [selectedRider.id] : [p1Rider.id, p2Rider.id];
+  RIDERS.filter(r => !humanIds.includes(r.id)).forEach(rd => {
+    ittResults[rd.id] = { name: rd.name, time: simulateIttAiTime(rd, TRACK_LENGTH), isAi:true };
+  });
+
+  ittQueue = numPlayers===1
+    ? [{ data:selectedRider, playerIndex:0, label:'Igralec 1' }]
+    : [{ data:p1Rider, playerIndex:0, label:'Igralec 1' }, { data:p2Rider, playerIndex:1, label:'Igralec 2' }];
+
+  document.getElementById('menu').style.display = 'none';
+  document.getElementById('gameOver').style.display = 'none';
+  runNextIttRunner();
+}
+
+function runNextIttRunner() {
+  if (ittQueue.length === 0) { finishItt(); return; }
+  ittRunnerInfo = ittQueue.shift();
+  const runner = makeRider(ittRunnerInfo.data, ittRunnerInfo.playerIndex, ittRunnerInfo.label + ': ' + ittRunnerInfo.data.name);
+  riders = [runner];
+  humans = [runner];
+  terrain = ittTerrain;
+  buildElevationProfile(TRACK_LENGTH);
+
+  document.getElementById('gameWrap').style.display = 'flex';
+  document.getElementById('p2Instr').style.display = (ittRunnerInfo.playerIndex===1) ? 'inline' : 'none';
+  document.getElementById('elevP2Label').style.display = 'none';
+
+  raceRunning = true; raceFinished = false;
+  pressBufferP1 = []; pressBufferP2 = [];
+  lastTime = performance.now();
+  ittStartTime = lastTime;
+  if (animFrame) cancelAnimationFrame(animFrame);
+  animFrame = requestAnimationFrame(loop);
+}
+let ittStartTime = 0;
+
+function checkRaceEndItt() {
+  const runner = riders[0];
+  if (runner.finished) endRunItt(runner);
+}
+
+function endRunItt(runner) {
+  raceRunning = false; raceFinished = true;
+  if (animFrame) cancelAnimationFrame(animFrame);
+  const elapsed = (performance.now() - ittStartTime) / 1000;
+  ittResults[runner.data.id] = {
+    name: ittRunnerInfo.label + ' (' + runner.data.name + ')', time: elapsed, isAi:false
+  };
+  document.getElementById('gameOver').style.display = 'block';
+  document.getElementById('postRaceBtns').style.display = 'none';
+  document.getElementById('resultsLists').innerHTML = '';
+  document.getElementById('goTitle').textContent = 'Cilj!';
+  document.getElementById('goText').textContent = `${ittRunnerInfo.label} (${runner.data.name}): čas ${fmtTime(elapsed)}`;
+  const contBtn = document.getElementById('continueBtn');
+  contBtn.style.display = 'inline-block';
+  contBtn.textContent = ittQueue.length ? 'Naslednji tekmovalec' : 'Prikaži končno lestvico';
+  contBtn.onclick = () => { document.getElementById('gameOver').style.display='none'; runNextIttRunner(); };
+}
+
+function finishItt() {
+  document.getElementById('gameWrap').style.display = 'none';
+  document.getElementById('gameOver').style.display = 'block';
+  document.getElementById('continueBtn').style.display = 'none';
+  document.getElementById('postRaceBtns').style.display = 'block';
+
+  if (tourState.active) {
+    addIttToGC();
+    const byTime = [...tourGcArray()].sort((a,b)=>a.totalTime-b.totalTime);
+    document.getElementById('goTitle').textContent = `🏆 ${tourState.tourName} — skupni seštevek`;
+    document.getElementById('goText').textContent = `Vseh ${tourState.total} etap je zaključenih!`;
+    const podium = byTime.slice(0,3).map(g => ({ name: g.name, sub: fmtTime(g.totalTime) }));
+    document.getElementById('resultsLists').innerHTML = buildPodiumHTML(podium) + buildTourStandingsHTML();
+    tourState.active = false;
+  } else {
+    document.getElementById('goTitle').textContent = '⏱️ Končna lestvica kronometra';
+    document.getElementById('goText').textContent = '';
+    const all = Object.values(ittResults).sort((a,b)=>a.time-b.time);
+    const podium = all.slice(0,3).map(r => ({ name: r.name, sub: fmtTime(r.time) }));
+    document.getElementById('resultsLists').innerHTML = buildPodiumHTML(podium) + `<div class="resCol"><h4>⏱️ Rezultati (od najhitrejšega)</h4><ol>${all.map(r=>`<li>${r.name} — ${fmtTime(r.time)}</li>`).join('')}</ol></div>`;
+  }
+}
+
+/* ==================== SKUPNI VNOS / UPRAVLJANJE ==================== */
+
+function beginStage() {
+  currentLiveLeaders = (tourState.active && tourState.idx > 0) ? computeTourLeaders() : null;
+  if (stage.timeTrial) {
+    startItt();
+  } else {
+    document.getElementById('menu').style.display = 'none';
+    document.getElementById('gameOver').style.display = 'none';
+    document.getElementById('gameWrap').style.display = 'flex';
+    document.getElementById('p2Instr').style.display = numPlayers===2 ? 'inline' : 'none';
+    document.getElementById('elevP2Label').style.display = numPlayers===2 ? 'inline' : 'none';
+    document.getElementById('hudStage').textContent = 'Etapa: ' + stage.name + (tourState.active ? ` (${tourState.tourName} ${tourState.idx+1}/${tourState.total})` : '');
+    resetMassStart();
+    if (animFrame) cancelAnimationFrame(animFrame);
+    animFrame = requestAnimationFrame(loop);
+  }
+}
+
+startBtn.addEventListener('click', () => {
+  if (raceSeriesMode === 'tour') {
+    const t = TOURS[selectedTourKey];
+    TOUR_STAGE_SEQUENCE = t.stages;
+    tourState = { active:true, idx:0, gc:{}, tourName:t.name, total:t.stages.length };
+    initTourGC();
+    currentStageKey = TOUR_STAGE_SEQUENCE[0];
+  } else {
+    tourState.active = false;
+  }
+  stage = STAGES[currentStageKey];
+  beginStage();
+});
+
+document.getElementById('retryBtn').addEventListener('click', () => {
+  document.getElementById('gameOver').style.display='none';
+  beginStage();
+});
+document.getElementById('backBtn').addEventListener('click', () => {
+  tourState.active = false;
+  currentLiveLeaders = null;
+  document.getElementById('gameOver').style.display = 'none';
+  document.getElementById('gameWrap').style.display = 'none';
+  document.getElementById('menu').style.display = 'block';
+});
+
+window.addEventListener('keydown', (e) => {
+  if (!raceRunning || raceFinished) return;
+  if (e.code === 'Space' || e.code === 'ArrowUp') {
+    e.preventDefault();
+    if (!keyDownP1) { pressBufferP1.push(performance.now()); keyDownP1 = true; }
+  }
+  if (e.code === 'KeyL' || e.code === 'Enter') {
+    e.preventDefault();
+    if (!keyDownP2) { pressBufferP2.push(performance.now()); keyDownP2 = true; }
+  }
+});
+window.addEventListener('keyup', (e) => {
+  if (e.code === 'Space' || e.code === 'ArrowUp') keyDownP1 = false;
+  if (e.code === 'KeyL' || e.code === 'Enter') keyDownP2 = false;
+});
+canvas.addEventListener('touchstart', (e) => {
+  if (!raceRunning || raceFinished) return;
+  e.preventDefault();
+  const rect = canvas.getBoundingClientRect();
+  for (const t of e.changedTouches) {
+    const relX = (t.clientX - rect.left) / rect.width;
+    if (numPlayers === 2 && relX > 0.5) pressBufferP2.push(performance.now());
+    else pressBufferP1.push(performance.now());
+  }
+});
+
+function cadenceFactor(buffer) {
+  const now = performance.now();
+  const fresh = buffer.filter(t => now - t < 1000);
+  return { factor: Math.min(1.6, 0.4 + fresh.length * 0.22), fresh };
+}
+
+/* referenčni tempo: kolikor bi igralec dosegel s 280 pritiski na tipko na minuto (~4.67/s) */
+/* referenčni tempo: kolikor bi igralec dosegel s 130 pritiski na tipko na minuto (~2.17/s) */
+const REFERENCE_CPM = 130;
+const REFERENCE_FACTOR = 0.4 + (REFERENCE_CPM/60) * 0.22; // ≈ 0.877
+/* v zavetrju zadostuje že 20 klikov/min za lovljenje tempa vodilnega; z več klikanja ga prehitiš */
+const DRAFT_SUSTAIN_CPM = 20;
+const DRAFT_SUSTAIN_FACTOR = 0.4 + (DRAFT_SUSTAIN_CPM/60) * 0.22; // ≈ 0.473
+
+function updateRider(r, dt) {
+  if (r.finished) return;
+  r.prevDistance = r.distance;
+  const type = terrainAt(r.distance);
+  const terrainMult = type === 'climb' ? r.data.climb : type === 'descent' ? (r.data.flat * 1.15) : r.data.flat;
+  const draft = draftInfo(r);
+
+  let targetSpeed;
+  if (r.isPlayer) {
+    const buf = r.playerIndex === 0 ? pressBufferP1 : pressBufferP2;
+    const { factor, fresh } = cadenceFactor(buf);
+    if (r.playerIndex === 0) pressBufferP1 = fresh; else pressBufferP2 = fresh;
+    const staminaFactor = 0.6 + (r.stamina/100) * 0.6;
+    targetSpeed = 6 * factor * terrainMult * staminaFactor * draft.bonus;
+    // v zavetrju že ~20 klikov/min zadostuje za lovljenje tempa vodilnega; manj klikanja = postopen zaostanek, več klikanja = prehitevanje
+    if (draft.aheadSpeed != null) {
+      const sustain = Math.min(1, factor / DRAFT_SUSTAIN_FACTOR);
+      let floorMult = 0;
+      if (draft.gap < 9) floorMult = 0.97;
+      else if (draft.gap < 22) floorMult = 0.88;
+      else if (draft.gap < 35) floorMult = 0.75;
+      if (floorMult > 0) targetSpeed = Math.max(targetSpeed, draft.aheadSpeed * floorMult * sustain);
+    }
+    r.stamina -= (factor - 0.6) * dt * 4;
+    r.stamina += dt * 2;
+    r.stamina = Math.max(15, Math.min(100, r.stamina));
+  } else {
+    const effort = REFERENCE_FACTOR * r.dayForm * (0.94 + Math.sin(r.distance/220 + r.name.length) * 0.08 + (Math.random()-0.5)*0.06);
+    targetSpeed = 6 * effort * terrainMult * draft.bonus;
+  }
+
+  r.speed += (targetSpeed - r.speed) * Math.min(1, dt*2);
+  r.distance += r.speed * dt;
+
+  if (r.distance >= TRACK_LENGTH) {
+    r.distance = TRACK_LENGTH;
+    if (!r.finished) { r.finished = true; r.finishTime = performance.now(); }
+  }
+}
+
+function triWave(t) { return (2/Math.PI) * Math.asin(Math.sin(t)); }
+function roadCenterY(camDistance, xScreen) {
+  return 165 + triWave(camDistance*0.01 + xScreen*0.016) * 60;
+}
+
+function drawMountainsBg() {
+  ctx.fillStyle = '#dfeefc';
+  ctx.fillRect(0,0,canvas.width, 90);
+  ctx.fillStyle = '#b9d4ea';
+  ctx.beginPath();
+  ctx.moveTo(0,90);
+  ctx.lineTo(90,25); ctx.lineTo(180,90);
+  ctx.lineTo(260,40); ctx.lineTo(340,90);
+  ctx.lineTo(430,15); ctx.lineTo(520,90);
+  ctx.lineTo(610,50); ctx.lineTo(700,90);
+  ctx.lineTo(780,30); ctx.lineTo(800,90);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawSwitchbackBg(camDistance) {
+  const shiftX = (camDistance*4) % 60;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+  ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const points = [
+    [30,175],[95,120],[60,95],[140,75],[105,55],
+    [190,45],[260,60],[225,90],[310,80],[380,55],
+    [450,65],[420,95],[500,105],[580,90],[650,70],[720,60]
+  ];
+  ctx.beginPath();
+  points.forEach(([px,py],i)=>{ const x = px - shiftX*0.25; if (i===0) ctx.moveTo(x,py); else ctx.lineTo(x,py); });
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(120,120,120,0.35)'; ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  points.forEach(([px,py],i)=>{ const x = px - shiftX*0.25; if (i===0) ctx.moveTo(x,py); else ctx.lineTo(x,py); });
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawTrees(camDistance, roadTopFn, roadBotFn) {
+  const spacing = 55;
+  const offset = (camDistance*40) % spacing;
+  for (let x = -offset; x < canvas.width+spacing; x += spacing) {
+    drawTree(x, roadTopFn(x) - 10, 0.8);
+    drawTree(x + spacing/2, roadBotFn(x) + 10, 0.8);
+  }
+}
+function drawTree(x, y, scale) {
+  ctx.fillStyle = '#7a5230';
+  ctx.fillRect(x-2*scale, y, 4*scale, 10*scale);
+  ctx.fillStyle = '#3f8f4f';
+  ctx.beginPath();
+  ctx.moveTo(x, y-22*scale); ctx.lineTo(x-11*scale, y); ctx.lineTo(x+11*scale, y);
+  ctx.closePath(); ctx.fill();
+}
+
+const FAN_COLORS = ['#e24b4a','#378add','#f0997b','#7f77dd','#1d9e75','#ba7517'];
+function drawSpectators(camDistance, roadTopFn, roadBotFn) {
+  const spacing = 90;
+  const offset = (camDistance*40) % spacing;
+  let ci = Math.floor(camDistance/10);
+  for (let x = -offset+35; x < canvas.width+spacing; x += spacing) {
+    drawFanGroup(x, roadTopFn(x) - 6, -1, ci); ci++;
+    drawFanGroup(x + spacing/2, roadBotFn(x) + 6, 1, ci); ci++;
+  }
+}
+function drawFanGroup(x, y, side, seed) {
+  for (let k=0;k<2;k++) drawFan(x + k*9, y + side*4*k, FAN_COLORS[(seed+k)%FAN_COLORS.length], side);
+}
+function drawFan(x, y, color, side) {
+  ctx.fillStyle = '#e8b48a';
+  ctx.beginPath(); ctx.arc(x, y-6, 3, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = color;
+  ctx.fillRect(x-3, y-3, 6, 8);
+  ctx.strokeStyle = color; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(x-3, y-2); ctx.lineTo(x-8, y-2 + side*8); ctx.stroke();
+}
+
+const ROAD_PAINT = [
+  { d: 160, text: 'ROGLAAA!!!' },
+  { d: 480, text: 'TOUR DE FRANCE' },
+  { d: 820, text: 'ALLEZ!' },
+];
+function drawRoadPaint(camDistance, scale) {
+  ROAD_PAINT.forEach(p => {
+    if (p.d > TRACK_LENGTH) return;
+    const x = canvas.width*0.2 + (p.d - camDistance) * scale;
+    if (x < -180 || x > canvas.width+180) return;
+    const y = roadCenterY(camDistance, x);
+    ctx.save();
+    ctx.translate(x, y+8); ctx.rotate(-0.04);
+    ctx.font = 'bold 16px Arial'; ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    ctx.fillText(p.text, 0, 0);
+    ctx.strokeStyle = 'rgba(120,120,120,0.4)'; ctx.lineWidth = 0.6;
+    ctx.strokeText(p.text, 0, 0);
+    ctx.restore();
+  });
+}
+
+function drawMarkerBanner(camDistance, scale, d, label, kind) {
+  const x = canvas.width*0.2 + (d - camDistance) * scale;
+  if (x < -30 || x > canvas.width+30) return;
+  const y0 = roadCenterY(camDistance, x) - 45, y1 = roadCenterY(camDistance, x) + 45;
+  ctx.save();
+  let toggle = true;
+  for (let yy=y0; yy<y1; yy+=7) {
+    ctx.fillStyle = toggle ? (kind==='kom' ? '#e24b4a' : '#2e9e4a') : '#ffffff';
+    ctx.fillRect(x-2, yy, 4, 7);
+    toggle = !toggle;
+  }
+  ctx.fillStyle = kind==='kom' ? '#a3272c' : '#1d6b30';
+  ctx.font = 'bold 11px Arial';
+  ctx.textAlign = 'center';
+  ctx.fillText(label, x, y0-6);
+  ctx.restore();
+}
+
+function drawRider(r, x, y, scale) {
+  const b = r.data.bands;
+  const w = r.data.weights || [1,1,1];
+  const totalW = w[0]+w[1]+w[2];
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+
+  const pedalPhase = (r.distance*0.6 + r.name.length) % (Math.PI*2);
+  const legSwing = Math.sin(pedalPhase) * 6;
+  const armSwing = Math.sin(pedalPhase*0.5) * 1.5;
+
+  if (r.drafting) {
+    const auraColor = r.draftLevel === 'close' ? 'rgba(47,125,140,0.35)'
+                      : r.draftLevel === 'medium' ? 'rgba(47,125,140,0.22)'
+                      : 'rgba(47,125,140,0.12)';
+    ctx.fillStyle = auraColor;
+    ctx.beginPath();
+    ctx.ellipse(-2, 0, 24, 26, 0, 0, Math.PI*2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+    ctx.lineWidth = 1.8;
+    const nLines = r.draftLevel === 'close' ? 4 : r.draftLevel === 'medium' ? 3 : 2;
+    for (let k=0;k<nLines;k++){
+      ctx.beginPath();
+      ctx.moveTo(-16-k*5, -9+k*6);
+      ctx.lineTo(-28-k*6, -9+k*6);
+      ctx.stroke();
+    }
+    if (r.draftLevel === 'close') {
+      ctx.font = '11px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#0d4a55';
+      ctx.fillText('🌬️', 0, -30);
+    }
+  }
+
+  ctx.fillStyle = 'rgba(0,0,0,0.18)';
+  ctx.beginPath(); ctx.ellipse(0, 21, 16, 4, 0, 0, Math.PI*2); ctx.fill();
+
+  ctx.strokeStyle = '#1c1c1c'; ctx.lineWidth = 2.6;
+  ctx.beginPath(); ctx.arc(-12, 12, 10, 0, Math.PI*2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(12, 12, 10, 0, Math.PI*2); ctx.stroke();
+  ctx.strokeStyle = '#888'; ctx.lineWidth = 1;
+  [-12,12].forEach(cx=>{
+    for (let ang=0; ang<Math.PI*2; ang+=Math.PI/3) {
+      ctx.beginPath(); ctx.moveTo(cx, 12);
+      ctx.lineTo(cx+Math.cos(ang)*9, 12+Math.sin(ang)*9); ctx.stroke();
+    }
+  });
+
+  ctx.strokeStyle = '#222'; ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(-12,12); ctx.lineTo(-1,-6); ctx.lineTo(12,12);
+  ctx.moveTo(-1,-6); ctx.lineTo(-4,12);
+  ctx.moveTo(-12,12); ctx.lineTo(5,12);
+  ctx.moveTo(-1,-6); ctx.lineTo(4,-13);
+  ctx.stroke();
+  // aerodinamična spodnja cev (poudarjena oblika dirkalnega okvirja)
+  ctx.fillStyle = '#151515';
+  ctx.beginPath();
+  ctx.moveTo(-1,-6); ctx.lineTo(-4,12); ctx.lineTo(-2.4,12.4); ctx.lineTo(0.4,-5.6);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = r.data.trim; ctx.lineWidth = 1.1;
+  ctx.beginPath(); ctx.moveTo(-2.2,1); ctx.lineTo(-3.3,8); ctx.stroke();
+
+  ctx.strokeStyle = '#1c1c1c'; ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(-2,-4); ctx.lineTo(2+legSwing*0.7, 6); ctx.lineTo(-6, 12);
+  ctx.stroke();
+  ctx.fillStyle = '#111';
+  ctx.beginPath(); ctx.arc(-6,12,1.6,0,Math.PI*2); ctx.fill();
+
+  ctx.strokeStyle = '#333'; ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(4,-13); ctx.lineTo(9,-11+armSwing);
+  ctx.moveTo(9,-11+armSwing); ctx.lineTo(9,-9);
+  ctx.stroke();
+
+  const bx=-8, by=-21, bw=16, bh=15;
+  const jerseyOverride = getJerseyOverride(r);
+  if (jerseyOverride) {
+    ctx.fillStyle = jerseyOverride.color;
+    ctx.fillRect(bx, by, bw, bh);
+    if (jerseyOverride.dot) {
+      ctx.fillStyle = jerseyOverride.dot;
+      for (let py=by+2; py<by+bh; py+=4) {
+        for (let px=bx+2; px<bx+bw; px+=4) {
+          ctx.beginPath(); ctx.arc(px, py, 1, 0, Math.PI*2); ctx.fill();
+        }
+      }
+    }
+  } else {
+    let cy = by;
+    for (let i=0;i<3;i++){
+      const segH = bh*(w[i]/totalW);
+      ctx.fillStyle = b[i];
+      ctx.fillRect(bx, cy, bw, segH);
+      cy += segH;
+    }
+  }
+  ctx.strokeStyle = '#0003'; ctx.lineWidth = 1;
+  ctx.strokeRect(bx, by, bw, bh);
+
+  ctx.beginPath();
+  ctx.fillStyle = '#ffffff'; ctx.strokeStyle = r.data.trim; ctx.lineWidth = 1.4;
+  ctx.arc(0, by+bh/2, 4.6, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = r.data.trim; ctx.font = 'bold 4.2px Arial'; ctx.textAlign = 'center';
+  ctx.fillText(r.data.code, 0, by+bh/2+1.4);
+
+  ctx.fillStyle = r.data.trim;
+  ctx.beginPath(); ctx.arc(0, -25, 6.2, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#0d0d0d'; ctx.fillRect(-4.5, -24.5, 9, 2.4);
+  ctx.strokeStyle = '#fff8'; ctx.lineWidth = 0.6;
+  ctx.beginPath(); ctx.moveTo(-4,-27); ctx.lineTo(4,-27); ctx.stroke();
+
+  ctx.fillStyle = '#111'; ctx.fillRect(-8, 10, 5, 3);
+
+  ctx.restore();
+
+  ctx.fillStyle = '#1b3b5f'; ctx.font = 'bold 10px Arial'; ctx.textAlign = 'center';
+  const label = r.isPlayer ? (r.playerIndex===0?'P1 ':'P2 ')+r.data.name.split(' ').slice(-1)[0] : r.data.name.split(' ').slice(-1)[0];
+  ctx.fillText(label, x, y-42*scale);
+}
+
+function draw() {
+  ctx.clearRect(0,0,canvas.width, canvas.height);
+  const leadHuman = humans.reduce((a,b) => (b.distance > a.distance ? b : a), humans[0]);
+  const camDistance = leadHuman.distance;
+  const viewSpan = 90;
+  const scale = canvas.width / viewSpan;
+
+  drawMountainsBg();
+
+  const roadHalf = 45;
+  const topFn = (x) => roadCenterY(camDistance, x) - roadHalf;
+  const botFn = (x) => roadCenterY(camDistance, x) + roadHalf;
+
+  ctx.fillStyle = '#cdeab0';
+  ctx.fillRect(0, 90, canvas.width, canvas.height-90);
+
+  drawSwitchbackBg(camDistance);
+
+  ctx.beginPath();
+  ctx.moveTo(0, topFn(0));
+  for (let x=0; x<=canvas.width; x+=8) ctx.lineTo(x, topFn(x));
+  for (let x=canvas.width; x>=0; x-=8) ctx.lineTo(x, botFn(x));
+  ctx.closePath();
+  ctx.fillStyle = '#8b8f94';
+  ctx.fill();
+
+  drawRoadPaint(camDistance, scale);
+  currentMarkers.kom.forEach(m => drawMarkerBanner(camDistance, scale, m.d, m.label, 'kom'));
+  currentMarkers.sprint.forEach(m => drawMarkerBanner(camDistance, scale, m.d, m.label, 'sprint'));
+
+  ctx.strokeStyle = '#f5e58a'; ctx.lineWidth = 2; ctx.setLineDash([10,10]);
+  ctx.beginPath();
+  for (let x=0; x<=canvas.width; x+=8) {
+    const y = roadCenterY(camDistance, x);
+    if (x===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  }
+  ctx.stroke(); ctx.setLineDash([]);
+
+  drawTrees(camDistance, topFn, botFn);
+  drawSpectators(camDistance, topFn, botFn);
+
+  const relFinish = canvas.width*0.2 + (TRACK_LENGTH - camDistance) * scale;
+  if (relFinish < canvas.width+20 && relFinish > -20) {
+    const y0 = topFn(relFinish), y1 = botFn(relFinish);
+    let toggle = true;
+    for (let yy=y0; yy<y1; yy+=8) {
+      ctx.fillStyle = toggle ? '#222' : '#fff';
+      ctx.fillRect(relFinish-2, yy, 4, 4);
+      toggle = !toggle;
+    }
+  }
+
+  const drawOrder = [...riders].sort((a,b) => a.distance - b.distance);
+  for (const r of drawOrder) {
+    const relX = canvas.width*0.2 + (r.distance - camDistance) * scale;
+    if (relX < -30 || relX > canvas.width+30) continue;
+    const baseY = roadCenterY(camDistance, relX);
+    const y = Math.max(topFn(relX)+16, Math.min(botFn(relX)-16, baseY + r.packOffset));
+    drawRider(r, relX, y, 1.5);
+  }
+}
+
+function drawElevation() {
+  ectx.clearRect(0,0,elevCanvas.width, elevCanvas.height);
+  const w = elevCanvas.width, h = elevCanvas.height;
+  const maxElev = Math.max(1, ...elevationProfile.map(p => p.elev));
+  const pad = 6;
+
+  ectx.beginPath();
+  elevationProfile.forEach((p, i) => {
+    const x = (p.d/TRACK_LENGTH) * w;
+    const y = h - pad - (p.elev/maxElev) * (h - pad*2);
+    if (i===0) ectx.moveTo(x,y); else ectx.lineTo(x,y);
+  });
+  ectx.lineTo(w, h); ectx.lineTo(0, h); ectx.closePath();
+  ectx.fillStyle = '#c9e4c5'; ectx.fill();
+  ectx.strokeStyle = '#3b6d11'; ectx.lineWidth = 2;
+  ectx.beginPath();
+  elevationProfile.forEach((p, i) => {
+    const x = (p.d/TRACK_LENGTH) * w;
+    const y = h - pad - (p.elev/maxElev) * (h - pad*2);
+    if (i===0) ectx.moveTo(x,y); else ectx.lineTo(x,y);
+  });
+  ectx.stroke();
+
+  riders.forEach(r => {
+    if (r.isPlayer) return;
+    const rx = (r.distance/TRACK_LENGTH) * w;
+    const ry = h - pad - (elevationAt(r.distance)/maxElev) * (h - pad*2);
+    const jo = getJerseyOverride(r);
+    ectx.fillStyle = jo ? jo.color : '#f0b400';
+    ectx.strokeStyle = jo ? '#333' : '#7a5c00';
+    ectx.lineWidth = 1;
+    ectx.beginPath(); ectx.arc(rx, ry, 3.5, 0, Math.PI*2); ectx.fill(); ectx.stroke();
+    if (jo && jo.dot) {
+      ectx.fillStyle = jo.dot;
+      ectx.beginPath(); ectx.arc(rx, ry, 1.3, 0, Math.PI*2); ectx.fill();
+    }
+  });
+  humans.forEach(hu => {
+    const hx = (hu.distance/TRACK_LENGTH) * w;
+    const hy = h - pad - (elevationAt(hu.distance)/maxElev) * (h - pad*2);
+    const jo = getJerseyOverride(hu);
+    const color = jo ? jo.color : (hu.playerIndex === 0 ? '#a3272c' : '#185fa5');
+    ectx.strokeStyle = jo ? '#333' : color; ectx.lineWidth = 1;
+    ectx.beginPath(); ectx.moveTo(hx, 0); ectx.lineTo(hx, h); ectx.stroke();
+    ectx.fillStyle = color;
+    ectx.beginPath(); ectx.arc(hx, hy, 4.5, 0, Math.PI*2); ectx.fill();
+    if (jo && jo.dot) {
+      ectx.fillStyle = jo.dot;
+      ectx.beginPath(); ectx.arc(hx, hy, 1.6, 0, Math.PI*2); ectx.fill();
+    }
+  });
+}
+
+function draftLabel(r) {
+  if (!r.drafting) return '';
+  const txt = r.draftLevel === 'close' ? 'ZAVETRJE' : r.draftLevel === 'medium' ? 'delno zavetrje' : 'rahlo zavetrje';
+  return ` <span class="draftTag">🌬️ ${txt}</span>`;
+}
+
+function updateHUD() {
+  document.getElementById('hudStage').textContent = 'Etapa: ' + stage.name + (stage.timeTrial ? '' : ` (${TRACK_LENGTH} m)`) + (tourState.active ? ` — ${tourState.tourName} ${tourState.idx+1}/${tourState.total}` : '');
+  const p1 = humans[0], p2 = humans[1];
+  const sorted = [...riders].sort((a,b)=>b.distance-a.distance);
+  const placeOf = (r) => sorted.findIndex(x => x===r) + 1;
+  document.getElementById('hudP1').innerHTML = p1
+    ? `${p1.name}: ${Math.round(p1.distance)}/${TRACK_LENGTH} m · ${Math.round(p1.speed*3.6)} km/h${riders.length>1 ? ' · '+placeOf(p1)+'. mesto' : ''}${draftLabel(p1)}`
+    : '';
+  document.getElementById('hudP2').innerHTML = p2
+    ? `${p2.name}: ${Math.round(p2.distance)}/${TRACK_LENGTH} m · ${Math.round(p2.speed*3.6)} km/h · ${placeOf(p2)}. mesto${draftLabel(p2)}`
+    : '';
+}
+
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastTime)/1000);
+  lastTime = now;
+
+  if (raceRunning) {
+    for (const r of riders) updateRider(r, dt);
+    processMarkers(currentMarkers.kom, 'kom');
+    processMarkers(currentMarkers.sprint, 'sprint');
+    if (stage.timeTrial) checkRaceEndItt(); else checkRaceEndMass();
+    updateHUD();
+    // majice se ne spreminjajo med etapo - ostanejo take, kot so bile določene na štartu te etape
+  }
+  draw();
+  drawElevation();
+
+  if (!raceFinished) animFrame = requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
